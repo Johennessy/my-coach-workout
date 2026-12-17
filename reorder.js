@@ -55,13 +55,14 @@ function installLongPressReorder(root, selector, canMove, onDrop) {
     if (drag) return;
     suppressClickUntil = 0;
     const row = target.closest(selector);
-    if (!row || target.closest('button,input,textarea,select,a,summary')) return;
+    const handle = target.closest('.exercise-grip');
+    if (!row || (!handle && target.closest('button,input,textarea,select,a,summary'))) return;
     const rows = [...row.parentElement.children].filter(child => child.matches(selector));
     if (!rows.some(candidate => candidate !== row && canMove(row, candidate))) return;
     const from = rows.indexOf(row);
     const start = { rows, from, to: from, x, y, id, touch };
     drag = start;
-    start.timer = setTimeout(() => {
+    function lift() {
       if (drag !== start || !row.isConnected) return;
       const rect = row.getBoundingClientRect();
       start.offset = y - rect.top;
@@ -74,7 +75,9 @@ function installLongPressReorder(root, selector, canMove, onDrop) {
       });
       document.body.append(start.ghost);
       row.classList.add('drag-source');
-    }, 350);
+    }
+    if (handle) lift();
+    else start.timer = setTimeout(lift, 350);
   }
 
   function move(x, y, event) {
@@ -124,7 +127,7 @@ function installLongPressReorder(root, selector, canMove, onDrop) {
   });
   window.addEventListener('blur', () => finish());
   root.addEventListener('contextmenu', event => {
-    if (event.target.closest(selector) && !event.target.closest('button,input')) event.preventDefault();
+    if (event.target.closest(selector)) event.preventDefault();
   });
   root.addEventListener('click', event => {
     if (event.target.closest(selector) && performance.now() < suppressClickUntil) {

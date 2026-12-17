@@ -1,1 +1,34 @@
-const CACHE='mycoach-workout-v2';const ASSETS=['./','./index.html','./app.js','./reorder.js','./manifest.webmanifest','./workout.json','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mycoach-workout-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>e.request.mode==='navigate'?caches.match('./index.html'):Response.error())));});
+const CACHE = 'mycoach-workout-v3';
+const ASSETS = [
+  './', './index.html', './app.js?v=3', './reorder.js?v=3',
+  './manifest.webmanifest', './workout.json', './icon-192.png', './icon-512.png'
+];
+const entries = new Set(ASSETS.slice(0, 2).map(path => new URL(path, self.registration.scope).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache: 'reload'})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('mycoach-workout-') && key !== CACHE)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const {request} = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.mode === 'navigate' && entries.has(url.origin + url.pathname)) {
+    event.respondWith(fetch(request, {cache: 'no-cache'}).catch(() => caches.match('./index.html')));
+    return;
+  }
+  event.respondWith(caches.match(request).then(response => response || fetch(request)));
+});

@@ -60,27 +60,55 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function build(){stop();seq=[];for(let r=1;r<=plan.rounds;r++)for(let e=0;e<10;e++){seq.push({type:'work',duration:plan.work,r,e});let dur=e<9?plan.rest:r<plan.rounds?plan.rest+plan.roundRest:0;if(dur)seq.push({type:e<9?'rest':'roundrest',duration:dur,r,e});}idx=0;left=seq[0].duration;started=false;finished=false;last=-1;for(const k of ['work','rest','rounds','roundRest'])$(k).value=plan[k];renderExercises();render();}
 function tone(hz=850,seconds=.14){if(!$('sound').checked||!audio)return;try{const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=hz;gain.gain.setValueAtTime(.12,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+seconds);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+seconds);}catch(e){}}
 function initAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}}
-function render(){const p=seq[idx],ex=plan.exercises[p.e],active=p.type==='work',next=seq.slice(idx+1).find(x=>x.type==='work');const rem=finished?0:left+seq.slice(idx+1).reduce((a,b)=>a+b.duration,0),total=seq.reduce((a,b)=>a+b.duration,0);$('round').textContent=`Runde ${p.r}/${plan.rounds}`;$('step').textContent=`Übung ${p.e+1}/10`;$('planName').textContent=plan.name;$('remaining').textContent=fmt(rem);$('progress').value=100*(total-rem)/total;$('phase').textContent=finished?'GESCHAFFT':!started?'BEREIT':!running?'PAUSIERT':active?'TRAINING':p.type==='roundrest'?'RUNDENPAUSE':'PAUSE';$('exercise').textContent=finished?'Training abgeschlossen':active?ex.name:p.type==='roundrest'?'Rundenpause':'Kurze Pause';$('time').textContent=fmt(finished?0:left);$('clockLabel').textContent=finished?'FERTIG':active?'BELASTUNG':'ERHOLUNG';$('arc').style.stroke=active?'#33c487':'#e6a23c';$('arc').style.strokeDashoffset=622.04*(1-(finished?0:left/p.duration));$('info').textContent=finished?'Locker mobilisieren und erholen.':active?ex.info:next?'Vorbereiten: '+plan.exercises[next.e].name:'Erholen';$('start').textContent=finished?'Erneut starten':running?'Pausieren':started?'Fortsetzen':'Training starten';$('nextName').textContent=!finished&&next?plan.exercises[next.e].name:'Trainingsende';Array.from($('list').children).forEach((row, i) => {
-  row.classList.toggle('active', !finished && p.e === i);
-});}
+function render(){const p=seq[idx],ex=plan.exercises[p.e],active=p.type==='work',next=seq.slice(idx+1).find(x=>x.type==='work');const rem=finished?0:left+seq.slice(idx+1).reduce((a,b)=>a+b.duration,0),total=seq.reduce((a,b)=>a+b.duration,0);$('round').textContent=`Runde ${p.r}/${plan.rounds}`;$('step').textContent=`Übung ${p.e+1}/10`;$('planName').textContent=plan.name;$('remaining').textContent=fmt(rem);$('progress').value=100*(total-rem)/total;$('phase').textContent=finished?'GESCHAFFT':!started?'BEREIT':!running?'PAUSIERT':active?'TRAINING':p.type==='roundrest'?'RUNDENPAUSE':'PAUSE';$('exercise').textContent=finished?'Training abgeschlossen':active?ex.name:p.type==='roundrest'?'Rundenpause':'Kurze Pause';$('time').textContent=fmt(finished?0:left);$('clockLabel').textContent=finished?'FERTIG':active?'BELASTUNG':'ERHOLUNG';$('arc').style.stroke=active?'#33c487':'#e6a23c';$('arc').style.strokeDashoffset=622.04*(1-(finished?0:left/p.duration));$('info').textContent=finished?'Locker mobilisieren und erholen.':active?ex.info:next?'Vorbereiten: '+plan.exercises[next.e].name:'Erholen';$('start').textContent=finished?'Erneut starten':running?'Pausieren':started?'Fortsetzen':'Training starten';$('nextName').textContent=!finished&&next?plan.exercises[next.e].name:'Trainingsende';renderExerciseState(p.e);}
+
+const canReorder = () => !started || finished;
+
+function renderExerciseState(activeIndex) {
+  const locked = !canReorder();
+  $('reorder-help').textContent = locked
+    ? 'Übungen lassen sich vor dem Start oder nach einem Neustart sortieren.'
+    : 'Am Griff rechts anfassen und nach oben oder unten ziehen.';
+  Array.from($('list').children).forEach((row, index) => {
+    row.classList.toggle('active', !finished && activeIndex === index);
+    row.querySelector('.exercise-grip').disabled = locked;
+  });
+}
 
 function renderExercises() {
   $('list').replaceChildren(...plan.exercises.map(exercise => {
     const row = document.createElement('li');
-    row.append(exercise.name);
+    const name = document.createElement('span');
+    name.className = 'exercise-name';
+    name.textContent = exercise.name;
     const info = document.createElement('small');
     info.textContent = exercise.info;
-    row.append(info);
+    const grip = document.createElement('button');
+    grip.type = 'button';
+    grip.className = 'exercise-grip';
+    grip.textContent = '⠿';
+    grip.setAttribute('aria-label', exercise.name + ' verschieben');
+    grip.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
+    row.append(name, info, grip);
     return row;
   }));
 }
 
-installLongPressReorder($('list'), 'li', () => !started || finished, (row, from, to) => {
-  if (started && !finished) return;
+function reorderExercise(from, to) {
+  if (!canReorder() || to < 0 || to >= plan.exercises.length || from === to) return false;
   const exercises = [...plan.exercises];
   const [exercise] = exercises.splice(from, 1);
   exercises.splice(to, 0, exercise);
-  replace({...plan, exercises});
+  return replace({...plan, exercises});
+}
+
+installLongPressReorder($('list'), 'li', canReorder, (row, from, to) => reorderExercise(from, to));
+$('list').addEventListener('keydown', event => {
+  if (!event.target.classList.contains('exercise-grip') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  event.preventDefault();
+  const from = Array.from($('list').children).indexOf(event.target.parentElement);
+  const to = from + (event.key === 'ArrowUp' ? -1 : 1);
+  if (reorderExercise(from, to)) $('list').children[to].querySelector('.exercise-grip').focus();
 });
 
 function tick(){if(!running)return;let now=Date.now();while(now>=deadline){if(idx===seq.length-1){left=0;finished=true;stop();tone(1100,.55);render();return;}idx++;deadline+=seq[idx].duration*1000;last=-1;tone(seq[idx].type==='work'?1100:480,.3);}left=Math.max(0,Math.ceil((deadline-now)/1000));if(left<=3&&left>0&&left!==last){tone(680,.10);last=left;}render();}
