@@ -1,6 +1,6 @@
-const CACHE = 'mycoach-workout-v4';
+const CACHE = 'mycoach-workout-v5';
 const ASSETS = [
-  './', './index.html', './app.js?v=4', './reorder.js?v=4',
+  './', './index.html', './app.js?v=5', './reorder.js?v=4',
   './manifest.webmanifest', './workout.json', './icon-192.png', './icon-512.png'
 ];
 const entries = new Set(ASSETS.slice(0, 2).map(path => new URL(path, self.registration.scope).href));

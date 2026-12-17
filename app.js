@@ -58,24 +58,31 @@ function stop(){running=false;clearInterval(interval);interval=null;if(wake){wak
 async function lock(){try{if(running&&document.visibilityState==='visible'&&navigator.wakeLock&&!wake)wake=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wake&&wake.released)wake=null;tick();lock();}});
 function build(){stop();seq=[];for(let r=1;r<=plan.rounds;r++)for(let e=0;e<10;e++){seq.push({type:'work',duration:plan.work,r,e});let dur=e<9?plan.rest:r<plan.rounds?plan.rest+plan.roundRest:0;if(dur)seq.push({type:e<9?'rest':'roundrest',duration:dur,r,e});}idx=0;left=seq[0].duration;started=false;finished=false;last=-1;for(const k of ['work','rest','rounds','roundRest'])$(k).value=plan[k];renderExercises();render();}
+let toneEndsAt = 0;
+
 async function enableAudio() {
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   if (!AudioContext) throw new Error('AudioContext unavailable');
-  if (!audio || audio.state === 'closed') audio = new AudioContext();
+  if (!audio || audio.state === 'closed') {
+    audio = new AudioContext();
+    toneEndsAt = 0;
+  }
   if (audio.state !== 'running') await audio.resume();
 }
 
 function playTone(hertz, seconds) {
   if (audio?.state !== 'running') return;
+  const start = audio.currentTime;
+  if (start < toneEndsAt) return;
+  const end = start + seconds;
   const oscillator = audio.createOscillator();
   const gain = audio.createGain();
-  const start = audio.currentTime;
-  const end = start + seconds;
-  oscillator.type = 'triangle';
+  const peak = 0.9;
+  oscillator.type = 'sine';
   oscillator.frequency.value = hertz;
   gain.gain.setValueAtTime(0.001, start);
-  gain.gain.linearRampToValueAtTime(0.32, start + 0.015);
-  gain.gain.setValueAtTime(0.32, end - 0.04);
+  gain.gain.linearRampToValueAtTime(peak, start + 0.015);
+  gain.gain.setValueAtTime(peak, end - 0.04);
   gain.gain.exponentialRampToValueAtTime(0.001, end);
   oscillator.connect(gain);
   gain.connect(audio.destination);
@@ -85,6 +92,7 @@ function playTone(hertz, seconds) {
   };
   oscillator.start(start);
   oscillator.stop(end);
+  toneEndsAt = end;
 }
 
 function tone(hertz, seconds) {
