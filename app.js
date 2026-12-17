@@ -169,7 +169,13 @@ function render() {
     : work ? exercise.info : next ? 'Vorbereiten: ' + plan.exercises[next.e].name : 'Erholen';
   $('start').textContent = finished ? 'Erneut starten' : running ? 'Pausieren' : started ? 'Fortsetzen' : 'Training starten';
   for (const id of ['start', 'prev', 'next', 'reset']) $(id).disabled = empty;
-  $('nextName').textContent = empty ? '–' : !finished && next ? plan.exercises[next.e].name : 'Trainingsende';
+  const preview = $('nextName');
+  const nextIndex = finished ? undefined : next?.e;
+  const nextLabel = nextIndex === undefined ? (empty ? '–' : 'Trainingsende') : plan.exercises[nextIndex].name;
+  if (preview.textContent !== nextLabel) preview.textContent = nextLabel;
+  preview.disabled = nextIndex === undefined;
+  if (nextIndex === undefined) delete preview.dataset.nextExercise;
+  else preview.dataset.nextExercise = String(nextIndex);
   renderExerciseState(phase?.e);
 }
 
@@ -178,8 +184,8 @@ const canReorder = () => !started || finished;
 function renderExerciseState(activeIndex) {
   const locked = !canReorder();
   const hint = !plan.exercises.length ? '' : locked
-    ? 'Zum Bearbeiten gedrückt halten. Sortieren ist vor dem Start möglich.'
-    : 'Zum Bearbeiten gedrückt halten. Zum Sortieren am Griff rechts ziehen.';
+    ? 'Zum Bearbeiten oder Löschen gedrückt halten. Sortieren ist vor dem Start möglich.'
+    : 'Zum Bearbeiten oder Löschen gedrückt halten. Zum Sortieren am Griff rechts ziehen.';
   if ($('reorder-help').textContent !== hint) $('reorder-help').textContent = hint;
   $('add-exercise').hidden = plan.exercises.length >= MAX_EXERCISES;
   $('add-exercise').disabled = locked;
@@ -237,7 +243,8 @@ function openExerciseEditor(index) {
 }
 
 function editExercise(row) {
-  const index = Array.from($('list').children).indexOf(row);
+  const index = row === $('nextName') ? Number(row.dataset.nextExercise)
+    : Array.from($('list').children).indexOf(row);
   if (index >= 0) openExerciseEditor(index);
 }
 
@@ -291,7 +298,9 @@ $('exercise-form').onsubmit = event => {
   $('status').textContent = 'Übung lokal gespeichert.';
 };
 
-installLongPressReorder($('list'), 'li', canReorder, (row, from, to) => reorderExercise(from, to), editExercise);
+installLongPressReorder(document.querySelector('main'), '#list li, [data-next-exercise]',
+  canReorder, (row, from, to) => reorderExercise(from, to), editExercise);
+$('nextName').onclick = event => editExercise(event.currentTarget);
 $('list').addEventListener('click', event => {
   const button = event.target.closest('.exercise-name');
   if (button) editExercise(button.parentElement);

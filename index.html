@@ -30,23 +30,29 @@
 #clear-standard {grid-column:1/-1}
 #add-exercise {width:100%;margin-bottom:4px}
 #reorder-help:empty {display:none}
-#delete-exercise {width:100%;margin-top:12px;border-color:#80504b;color:#ffc1ba}
-</style></head><body><main><header><span>MY COACH <span style="color:#65dfaa">WORKOUT</span></span><button id="install" hidden>Installieren</button></header><section><div class="line"><small id="round"></small><small id="step"></small></div><progress id="progress" max="100" value="0"></progress><div class="line"><small id="planName"></small><small id="remaining"></small></div><div class="center"><p id="phase">BEREIT</p><h1 id="exercise"></h1><div class="ring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="99" stroke="#34453b" stroke-width="9" fill="none"/><circle id="arc" cx="110" cy="110" r="99" stroke="#33c487" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="622.04"/></svg><div class="clock"><div id="time">00:40</div><small id="clockLabel">BELASTUNG</small></div></div><div id="info"></div></div><div class="buttons"><button id="prev" aria-label="Zurück">◀</button><button id="start">Training starten</button><button id="next" aria-label="Weiter">▶</button></div><div class="line" style="margin-top:12px"><button id="reset">Neustart</button><div class="sound-controls"><label><input id="sound" type="checkbox" checked> Signalton</label><button id="test-sound" type="button">Ton testen</button></div></div><p id="sound-status" role="status"></p></section><section><small>ALS NÄCHSTES</small><p id="nextName"></p></section><section><details><summary>Timer-Einstellungen</summary><div class="settings" style="margin-top:12px"><label>Belastung (s)<input id="work" type="number" min="1" max="3600"></label><label>Übungspause (s)<input id="rest" type="number" min="0" max="3600"></label><label>Runden<input id="rounds" type="number" min="1" max="20"></label><label>Zusätzliche Rundenpause (s)<input id="roundRest" type="number" min="0" max="3600"></label></div><button id="apply" style="margin-top:12px">Übernehmen</button></details></section><section><details open><summary id="plan-summary">Trainingsplan</summary><p id="reorder-help" class="muted"></p><ol id="list" aria-describedby="reorder-help"></ol><button id="add-exercise" type="button">Übung hinzufügen</button></details><label class="file">Trainingsdatei importieren<input id="file" type="file" accept=".json,application/json" hidden></label><div class="actions"><button id="export">Plan exportieren</button></div><div class="standard-actions">
+#nextName {display:block;margin:12px 0;padding:0;border:0;background:none;text-align:left;touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+.editor-header {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+#exercise-editor .editor-header h2 {margin:0}
+#delete-exercise {padding:8px 10px;border-color:#80504b;color:#ffc1ba}
+
+</style></head><body><main><header><span>MY COACH <span style="color:#65dfaa">WORKOUT</span></span><button id="install" hidden>Installieren</button></header><section><div class="line"><small id="round"></small><small id="step"></small></div><progress id="progress" max="100" value="0"></progress><div class="line"><small id="planName"></small><small id="remaining"></small></div><div class="center"><p id="phase">BEREIT</p><h1 id="exercise"></h1><div class="ring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="99" stroke="#34453b" stroke-width="9" fill="none"/><circle id="arc" cx="110" cy="110" r="99" stroke="#33c487" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="622.04"/></svg><div class="clock"><div id="time">00:40</div><small id="clockLabel">BELASTUNG</small></div></div><div id="info"></div></div><div class="buttons"><button id="prev" aria-label="Zurück">◀</button><button id="start">Training starten</button><button id="next" aria-label="Weiter">▶</button></div><div class="line" style="margin-top:12px"><button id="reset">Neustart</button><div class="sound-controls"><label><input id="sound" type="checkbox" checked> Signalton</label><button id="test-sound" type="button">Ton testen</button></div></div><p id="sound-status" role="status"></p></section><section><small>ALS NÄCHSTES</small><button id="nextName" type="button" disabled></button></section><section><details><summary>Timer-Einstellungen</summary><div class="settings" style="margin-top:12px"><label>Belastung (s)<input id="work" type="number" min="1" max="3600"></label><label>Übungspause (s)<input id="rest" type="number" min="0" max="3600"></label><label>Runden<input id="rounds" type="number" min="1" max="20"></label><label>Zusätzliche Rundenpause (s)<input id="roundRest" type="number" min="0" max="3600"></label></div><button id="apply" style="margin-top:12px">Übernehmen</button></details></section><section><details open><summary id="plan-summary">Trainingsplan</summary><p id="reorder-help" class="muted"></p><ol id="list" aria-describedby="reorder-help"></ol><button id="add-exercise" type="button">Übung hinzufügen</button></details><label class="file">Trainingsdatei importieren<input id="file" type="file" accept=".json,application/json" hidden></label><div class="actions"><button id="export">Plan exportieren</button></div><div class="standard-actions">
 <button id="set-standard" type="button">Als Standardplan setzen</button>
 <button id="load-standard" type="button">Als Standardplan laden</button>
 <button id="clear-standard" type="button">Standardplan löschen</button>
 </div><p id="status" role="status"></p></section></main>
 <dialog id="exercise-editor" aria-labelledby="edit-title">
   <form id="exercise-form">
-    <h2 id="edit-title">Übung bearbeiten</h2>
-    <label>Übungsname<input id="edit-name" required autofocus></label>
+    <div class="editor-header">
+      <h2 id="edit-title" tabindex="-1" autofocus>Übung bearbeiten</h2>
+      <button id="delete-exercise" type="button" hidden>Übung löschen</button>
+    </div>
+    <label>Übungsname<input id="edit-name" required></label>
     <label>Beschreibung<textarea id="edit-info" rows="4"></textarea></label>
     <p id="edit-status" role="status"></p>
     <div class="actions">
       <button id="cancel-edit" type="button">Abbrechen</button>
       <button type="submit">Speichern</button>
     </div>
-    <button id="delete-exercise" type="button" hidden>Übung löschen</button>
   </form>
 </dialog>
-<script src="reorder.js?v=4"></script><script src="app.js?v=7"></script></body></html>
+<script src="reorder.js?v=5"></script><script src="app.js?v=8"></script></body></html>

@@ -59,8 +59,9 @@ function installLongPressReorder(root, selector, canMove, onDrop, onHold) {
     const handle = target.closest('.exercise-grip');
     if (!row) return;
     if (!handle) {
+      const nextExercise = row.dataset.nextExercise;
       const hold = {x, y, id, touch, timer: setTimeout(() => {
-        if (drag !== hold || !row.isConnected) return;
+        if (drag !== hold || !row.isConnected || row.dataset.nextExercise !== nextExercise) return;
         hold.held = true;
         onHold(row);
       }, 450)};
