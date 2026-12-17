@@ -1,13 +1,14 @@
-function installLongPressReorder(root, selector, canMove, onDrop) {
+function installLongPressReorder(root, selector, canMove, onDrop, onHold) {
   let drag;
   let suppressClickUntil = 0;
 
   function finish(commit = false) {
     if (!drag) return;
-    const { timer, frame, ghost, rows, from, to } = drag;
+    const { timer, frame, ghost, rows, from, to, held: dragWasHeld } = drag;
     drag = null;
     clearTimeout(timer);
     cancelAnimationFrame(frame);
+    if (dragWasHeld) suppressClickUntil = performance.now() + 400;
     if (!ghost) return;
     ghost.remove();
     rows.forEach(row => row.classList.remove('drag-source', 'drag-target', 'drag-after'));
@@ -56,7 +57,16 @@ function installLongPressReorder(root, selector, canMove, onDrop) {
     suppressClickUntil = 0;
     const row = target.closest(selector);
     const handle = target.closest('.exercise-grip');
-    if (!row || (!handle && target.closest('button,input,textarea,select,a,summary'))) return;
+    if (!row) return;
+    if (!handle) {
+      const hold = {x, y, id, touch, timer: setTimeout(() => {
+        if (drag !== hold || !row.isConnected) return;
+        hold.held = true;
+        onHold(row);
+      }, 450)};
+      drag = hold;
+      return;
+    }
     const rows = [...row.parentElement.children].filter(child => child.matches(selector));
     if (!rows.some(candidate => candidate !== row && canMove(row, candidate))) return;
     const from = rows.indexOf(row);
@@ -76,8 +86,7 @@ function installLongPressReorder(root, selector, canMove, onDrop) {
       document.body.append(start.ghost);
       row.classList.add('drag-source');
     }
-    if (handle) lift();
-    else start.timer = setTimeout(lift, 350);
+    lift();
   }
 
   function move(x, y, event) {
@@ -107,7 +116,7 @@ function installLongPressReorder(root, selector, canMove, onDrop) {
   }, { passive: false });
   root.addEventListener('touchend', event => {
     if (!drag?.touch || !Array.from(event.changedTouches).some(touch => touch.identifier === drag.id)) return;
-    if (drag.ghost && event.cancelable) event.preventDefault();
+    if ((drag.ghost || drag.held) && event.cancelable) event.preventDefault();
     finish(true);
   }, { passive: false });
   root.addEventListener('touchcancel', () => { if (drag?.touch) finish(); });
