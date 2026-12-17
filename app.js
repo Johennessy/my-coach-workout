@@ -228,6 +228,7 @@ function openExerciseEditor(index) {
   const exercise = plan.exercises[index];
   exerciseToEdit = index;
   $('edit-title').textContent = exercise ? 'Übung bearbeiten' : 'Übung hinzufügen';
+  $('delete-exercise').hidden = !exercise;
   $('edit-name').value = exercise?.name ?? '';
   $('edit-info').value = exercise?.info ?? '';
   $('edit-name').setCustomValidity('');
@@ -244,6 +245,28 @@ $('add-exercise').onclick = () => {
   if (canReorder() && plan.exercises.length < MAX_EXERCISES) openExerciseEditor(plan.exercises.length);
 };
 
+function saveExercisesFromEditor(exercises) {
+  const updated = {...plan, exercises};
+  if (!save(updated)) {
+    $('edit-status').textContent = 'Die Änderungen konnten nicht gespeichert werden.';
+    return false;
+  }
+  plan = updated;
+  exerciseEditor.close();
+  return true;
+}
+
+$('delete-exercise').onclick = () => {
+  if (!plan.exercises[exerciseToEdit]) return;
+  if (!canReorder() && !confirm('Übung löschen und aktuelles Training zurücksetzen?')) return;
+  const exercises = plan.exercises.filter((_, index) => index !== exerciseToEdit);
+  if (!saveExercisesFromEditor(exercises)) return;
+  build();
+  const nextRow = $('list').children[Math.min(exerciseToEdit, exercises.length - 1)];
+  (nextRow?.querySelector('.exercise-name') ?? $('add-exercise')).focus({preventScroll: true});
+  $('status').textContent = 'Übung gelöscht.';
+};
+
 $('edit-name').addEventListener('input', () => $('edit-name').setCustomValidity(''));
 $('cancel-edit').onclick = () => exerciseEditor.close();
 $('exercise-form').onsubmit = event => {
@@ -258,13 +281,7 @@ $('exercise-form').onsubmit = event => {
   const adding = exerciseToEdit === plan.exercises.length;
   const exercises = [...plan.exercises];
   exercises[exerciseToEdit] = {...exercises[exerciseToEdit], name, info};
-  const updated = {...plan, exercises};
-  if (!save(updated)) {
-    $('edit-status').textContent = 'Die Änderungen konnten nicht gespeichert werden.';
-    return;
-  }
-  plan = updated;
-  exerciseEditor.close();
+  if (!saveExercisesFromEditor(exercises)) return;
   if (adding) build();
   else {
     renderExercises();
