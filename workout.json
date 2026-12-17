@@ -5,15 +5,45 @@
   "rounds": 3,
   "roundRest": 120,
   "exercises": [
-    {"name":"Klimmzüge","info":"Rücken und Bizeps. Kontrolliert hochziehen und langsam absenken."},
-    {"name":"Dips","info":"Brust und Trizeps. Schultern stabil halten, schmerzfrei absenken."},
-    {"name":"Kniebeugen mit Band","info":"Auf das Band stellen, Enden auf Schulterhöhe halten und Kniebeugen ausführen."},
-    {"name":"Sit-ups","info":"Ohne Schwung aufrichten und langsam absenken."},
-    {"name":"Rückenstrecker","info":"Beine sicher fixieren. Oberkörper nur bis zur neutralen Position aufrichten."},
-    {"name":"Liegestütze","info":"Körper gerade halten und kontrolliert absenken."},
-    {"name":"Face Pulls mit Band","info":"Band sicher auf Augenhöhe befestigen, zum Gesicht ziehen, Ellenbogen nach außen."},
-    {"name":"Ausfallschritte","info":"Linkes und rechtes Bein abwechseln."},
-    {"name":"Hängendes Beinheben","info":"An die Klimmzugstange hängen, Beine oder Knie ohne Schwung anheben."},
-    {"name":"Plank","info":"Unterarmstütz. Bauch anspannen, ruhig atmen, Rücken neutral halten."}
+    {
+      "name": "Seilspringen",
+      "info": "Mit kleinen, beidbeinigen Sprüngen locker springen. Das Seil aus den Handgelenken drehen und weich landen."
+    },
+    {
+      "name": "Klimmzüge",
+      "info": "Rücken und Bizeps. Kontrolliert hochziehen und langsam absenken."
+    },
+    {
+      "name": "Dips",
+      "info": "Brust und Trizeps. Schultern stabil halten, schmerzfrei absenken."
+    },
+    {
+      "name": "Kniebeugen mit Band",
+      "info": "Auf das Band stellen, Enden auf Schulterhöhe halten und Kniebeugen ausführen."
+    },
+    {
+      "name": "Sit-ups",
+      "info": "Ohne Schwung aufrichten und langsam absenken."
+    },
+    {
+      "name": "Rückenstrecker",
+      "info": "Beine sicher fixieren. Oberkörper nur bis zur neutralen Position aufrichten."
+    },
+    {
+      "name": "Face Pulls mit Band",
+      "info": "Band sicher auf Augenhöhe befestigen, zum Gesicht ziehen, Ellenbogen nach außen."
+    },
+    {
+      "name": "Ausfallschritte",
+      "info": "Linkes und rechtes Bein abwechseln."
+    },
+    {
+      "name": "Hängendes Beinheben",
+      "info": "An die Klimmzugstange hängen, Beine oder Knie ohne Schwung anheben."
+    },
+    {
+      "name": "Plank",
+      "info": "Unterarmstütz. Bauch anspannen, ruhig atmen, Rücken neutral halten."
+    }
   ]
 }

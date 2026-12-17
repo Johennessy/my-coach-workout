@@ -1,4 +1,52 @@
-const DEFAULT={"name": "Ganzkörper-Kraftzirkel", "work": 40, "rest": 20, "rounds": 3, "roundRest": 120, "exercises": [{"name": "Klimmzüge", "info": "Rücken und Bizeps. Kontrolliert hochziehen und langsam absenken."}, {"name": "Dips", "info": "Brust und Trizeps. Schultern stabil halten, schmerzfrei absenken."}, {"name": "Kniebeugen mit Band", "info": "Auf das Band stellen, Enden auf Schulterhöhe halten und Kniebeugen ausführen."}, {"name": "Sit-ups", "info": "Ohne Schwung aufrichten und langsam absenken."}, {"name": "Rückenstrecker", "info": "Beine sicher fixieren. Oberkörper nur bis zur neutralen Position aufrichten."}, {"name": "Liegestütze", "info": "Körper gerade halten und kontrolliert absenken."}, {"name": "Face Pulls mit Band", "info": "Band sicher auf Augenhöhe befestigen, zum Gesicht ziehen, Ellenbogen nach außen."}, {"name": "Ausfallschritte", "info": "Linkes und rechtes Bein abwechseln."}, {"name": "Hängendes Beinheben", "info": "An die Klimmzugstange hängen, Beine oder Knie ohne Schwung anheben."}, {"name": "Plank", "info": "Unterarmstütz. Bauch anspannen, ruhig atmen, Rücken neutral halten."}]};
+const DEFAULT = {
+  "name": "Ganzkörper-Kraftzirkel",
+  "work": 40,
+  "rest": 20,
+  "rounds": 3,
+  "roundRest": 120,
+  "exercises": [
+    {
+      "name": "Seilspringen",
+      "info": "Mit kleinen, beidbeinigen Sprüngen locker springen. Das Seil aus den Handgelenken drehen und weich landen."
+    },
+    {
+      "name": "Klimmzüge",
+      "info": "Rücken und Bizeps. Kontrolliert hochziehen und langsam absenken."
+    },
+    {
+      "name": "Dips",
+      "info": "Brust und Trizeps. Schultern stabil halten, schmerzfrei absenken."
+    },
+    {
+      "name": "Kniebeugen mit Band",
+      "info": "Auf das Band stellen, Enden auf Schulterhöhe halten und Kniebeugen ausführen."
+    },
+    {
+      "name": "Sit-ups",
+      "info": "Ohne Schwung aufrichten und langsam absenken."
+    },
+    {
+      "name": "Rückenstrecker",
+      "info": "Beine sicher fixieren. Oberkörper nur bis zur neutralen Position aufrichten."
+    },
+    {
+      "name": "Face Pulls mit Band",
+      "info": "Band sicher auf Augenhöhe befestigen, zum Gesicht ziehen, Ellenbogen nach außen."
+    },
+    {
+      "name": "Ausfallschritte",
+      "info": "Linkes und rechtes Bein abwechseln."
+    },
+    {
+      "name": "Hängendes Beinheben",
+      "info": "An die Klimmzugstange hängen, Beine oder Knie ohne Schwung anheben."
+    },
+    {
+      "name": "Plank",
+      "info": "Unterarmstütz. Bauch anspannen, ruhig atmen, Rücken neutral halten."
+    }
+  ]
+};
 
 const $=id=>document.getElementById(id), KEY='mycoach-workout-v1';
 let plan=structuredClone(DEFAULT),seq=[],idx=0,left=40,running=false,started=false,finished=false,deadline=0,interval=null,audio=null,last=-1,wake=null;
@@ -9,10 +57,32 @@ const fmt=s=>`${String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')}:${String(M
 function stop(){running=false;clearInterval(interval);interval=null;if(wake){wake.release().catch(()=>{});wake=null;}}
 async function lock(){try{if(running&&document.visibilityState==='visible'&&navigator.wakeLock&&!wake)wake=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(wake&&wake.released)wake=null;tick();lock();}});
-function build(){stop();seq=[];for(let r=1;r<=plan.rounds;r++)for(let e=0;e<10;e++){seq.push({type:'work',duration:plan.work,r,e});let dur=e<9?plan.rest:r<plan.rounds?plan.rest+plan.roundRest:0;if(dur)seq.push({type:e<9?'rest':'roundrest',duration:dur,r,e});}idx=0;left=seq[0].duration;started=false;finished=false;last=-1;for(const k of ['work','rest','rounds','roundRest'])$(k).value=plan[k];render();}
+function build(){stop();seq=[];for(let r=1;r<=plan.rounds;r++)for(let e=0;e<10;e++){seq.push({type:'work',duration:plan.work,r,e});let dur=e<9?plan.rest:r<plan.rounds?plan.rest+plan.roundRest:0;if(dur)seq.push({type:e<9?'rest':'roundrest',duration:dur,r,e});}idx=0;left=seq[0].duration;started=false;finished=false;last=-1;for(const k of ['work','rest','rounds','roundRest'])$(k).value=plan[k];renderExercises();render();}
 function tone(hz=850,seconds=.14){if(!$('sound').checked||!audio)return;try{const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=hz;gain.gain.setValueAtTime(.12,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+seconds);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+seconds);}catch(e){}}
 function initAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}}
-function render(){const p=seq[idx],ex=plan.exercises[p.e],active=p.type==='work',next=seq.slice(idx+1).find(x=>x.type==='work');const rem=finished?0:left+seq.slice(idx+1).reduce((a,b)=>a+b.duration,0),total=seq.reduce((a,b)=>a+b.duration,0);$('round').textContent=`Runde ${p.r}/${plan.rounds}`;$('step').textContent=`Übung ${p.e+1}/10`;$('planName').textContent=plan.name;$('remaining').textContent=fmt(rem);$('progress').value=100*(total-rem)/total;$('phase').textContent=finished?'GESCHAFFT':!started?'BEREIT':!running?'PAUSIERT':active?'TRAINING':p.type==='roundrest'?'RUNDENPAUSE':'PAUSE';$('exercise').textContent=finished?'Training abgeschlossen':active?ex.name:p.type==='roundrest'?'Rundenpause':'Kurze Pause';$('time').textContent=fmt(finished?0:left);$('clockLabel').textContent=finished?'FERTIG':active?'BELASTUNG':'ERHOLUNG';$('arc').style.stroke=active?'#33c487':'#e6a23c';$('arc').style.strokeDashoffset=622.04*(1-(finished?0:left/p.duration));$('info').textContent=finished?'Locker mobilisieren und erholen.':active?ex.info:next?'Vorbereiten: '+plan.exercises[next.e].name:'Erholen';$('start').textContent=finished?'Erneut starten':running?'Pausieren':started?'Fortsetzen':'Training starten';$('nextName').textContent=!finished&&next?plan.exercises[next.e].name:'Trainingsende';$('list').replaceChildren(...plan.exercises.map((x,i)=>{const li=document.createElement('li');li.className=!finished&&p.e===i?'active':'';li.append(document.createTextNode(x.name));let s=document.createElement('small');s.textContent=x.info;li.append(s);return li;}));}
+function render(){const p=seq[idx],ex=plan.exercises[p.e],active=p.type==='work',next=seq.slice(idx+1).find(x=>x.type==='work');const rem=finished?0:left+seq.slice(idx+1).reduce((a,b)=>a+b.duration,0),total=seq.reduce((a,b)=>a+b.duration,0);$('round').textContent=`Runde ${p.r}/${plan.rounds}`;$('step').textContent=`Übung ${p.e+1}/10`;$('planName').textContent=plan.name;$('remaining').textContent=fmt(rem);$('progress').value=100*(total-rem)/total;$('phase').textContent=finished?'GESCHAFFT':!started?'BEREIT':!running?'PAUSIERT':active?'TRAINING':p.type==='roundrest'?'RUNDENPAUSE':'PAUSE';$('exercise').textContent=finished?'Training abgeschlossen':active?ex.name:p.type==='roundrest'?'Rundenpause':'Kurze Pause';$('time').textContent=fmt(finished?0:left);$('clockLabel').textContent=finished?'FERTIG':active?'BELASTUNG':'ERHOLUNG';$('arc').style.stroke=active?'#33c487':'#e6a23c';$('arc').style.strokeDashoffset=622.04*(1-(finished?0:left/p.duration));$('info').textContent=finished?'Locker mobilisieren und erholen.':active?ex.info:next?'Vorbereiten: '+plan.exercises[next.e].name:'Erholen';$('start').textContent=finished?'Erneut starten':running?'Pausieren':started?'Fortsetzen':'Training starten';$('nextName').textContent=!finished&&next?plan.exercises[next.e].name:'Trainingsende';Array.from($('list').children).forEach((row, i) => {
+  row.classList.toggle('active', !finished && p.e === i);
+});}
+
+function renderExercises() {
+  $('list').replaceChildren(...plan.exercises.map(exercise => {
+    const row = document.createElement('li');
+    row.append(exercise.name);
+    const info = document.createElement('small');
+    info.textContent = exercise.info;
+    row.append(info);
+    return row;
+  }));
+}
+
+installLongPressReorder($('list'), 'li', () => !started || finished, (row, from, to) => {
+  if (started && !finished) return;
+  const exercises = [...plan.exercises];
+  const [exercise] = exercises.splice(from, 1);
+  exercises.splice(to, 0, exercise);
+  replace({...plan, exercises});
+});
+
 function tick(){if(!running)return;let now=Date.now();while(now>=deadline){if(idx===seq.length-1){left=0;finished=true;stop();tone(1100,.55);render();return;}idx++;deadline+=seq[idx].duration*1000;last=-1;tone(seq[idx].type==='work'?1100:480,.3);}left=Math.max(0,Math.ceil((deadline-now)/1000));if(left<=3&&left>0&&left!==last){tone(680,.10);last=left;}render();}
 $('start').onclick=()=>{initAudio();if(finished)build();if(running){tick();stop();render();return;}running=true;started=true;deadline=Date.now()+left*1000;interval=setInterval(tick,200);lock();tone(950,.2);render();};
 function move(d){if(d>0&&idx===seq.length-1){stop();finished=true;left=0;render();return;}idx=Math.max(0,Math.min(seq.length-1,idx+d));left=seq[idx].duration;finished=false;last=-1;if(running)deadline=Date.now()+left*1000;render();}
