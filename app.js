@@ -184,8 +184,8 @@ const canReorder = () => !started || finished;
 function renderExerciseState(activeIndex) {
   const locked = !canReorder();
   const hint = !plan.exercises.length ? '' : locked
-    ? 'Zum Bearbeiten oder Löschen gedrückt halten. Sortieren ist vor dem Start möglich.'
-    : 'Zum Bearbeiten oder Löschen gedrückt halten. Zum Sortieren am Griff rechts ziehen.';
+    ? 'Zum Bearbeiten oder Löschen den Übungsnamen antippen. Sortieren ist vor dem Start möglich.'
+    : 'Zum Bearbeiten oder Löschen den Übungsnamen antippen. Zum Sortieren am Griff rechts ziehen.';
   if ($('reorder-help').textContent !== hint) $('reorder-help').textContent = hint;
   $('add-exercise').hidden = plan.exercises.length >= MAX_EXERCISES;
   $('add-exercise').disabled = locked;
@@ -298,8 +298,7 @@ $('exercise-form').onsubmit = event => {
   $('status').textContent = 'Übung lokal gespeichert.';
 };
 
-installLongPressReorder(document.querySelector('main'), '#list li, [data-next-exercise]',
-  canReorder, (row, from, to) => reorderExercise(from, to), editExercise);
+installExerciseReorder($('list'), canReorder, reorderExercise);
 $('nextName').onclick = event => editExercise(event.currentTarget);
 $('list').addEventListener('click', event => {
   const button = event.target.closest('.exercise-name');

@@ -1,20 +1,17 @@
-function installLongPressReorder(root, selector, canMove, onDrop, onHold) {
+function installExerciseReorder(root, canMove, onDrop) {
   let drag;
   let suppressClickUntil = 0;
 
   function finish(commit = false) {
     if (!drag) return;
-    const { timer, frame, ghost, rows, from, to, held: dragWasHeld } = drag;
+    const { frame, ghost, rows, from, to } = drag;
     drag = null;
-    clearTimeout(timer);
     cancelAnimationFrame(frame);
-    if (dragWasHeld) suppressClickUntil = performance.now() + 400;
-    if (!ghost) return;
     ghost.remove();
     rows.forEach(row => row.classList.remove('drag-source', 'drag-target', 'drag-after'));
     suppressClickUntil = performance.now() + 400;
     if (commit && from !== to && rows[from].isConnected && rows[to].isConnected) {
-      onDrop(rows[from], from, to);
+      onDrop(from, to);
     }
   }
 
@@ -52,49 +49,29 @@ function installLongPressReorder(root, selector, canMove, onDrop, onHold) {
     drag.frame = requestAnimationFrame(scrollAtEdge);
   }
 
-  function begin(target, x, y, id, touch) {
+  function begin(target, y, id, touch) {
     if (drag) return;
     suppressClickUntil = 0;
-    const row = target.closest(selector);
     const handle = target.closest('.exercise-grip');
-    if (!row) return;
-    if (!handle) {
-      const nextExercise = row.dataset.nextExercise;
-      const hold = {x, y, id, touch, timer: setTimeout(() => {
-        if (drag !== hold || !row.isConnected || row.dataset.nextExercise !== nextExercise) return;
-        hold.held = true;
-        onHold(row);
-      }, 450)};
-      drag = hold;
-      return;
-    }
-    const rows = [...row.parentElement.children].filter(child => child.matches(selector));
-    if (!rows.some(candidate => candidate !== row && canMove(row, candidate))) return;
+    if (!handle || handle.disabled || !canMove()) return;
+    const row = handle.closest('li');
+    const rows = [...root.children];
+    if (rows.length < 2) return;
     const from = rows.indexOf(row);
-    const start = { rows, from, to: from, x, y, id, touch };
-    drag = start;
-    function lift() {
-      if (drag !== start || !row.isConnected) return;
-      const rect = row.getBoundingClientRect();
-      start.offset = y - rect.top;
-      start.ghost = row.cloneNode(true);
-      start.ghost.classList.add('task-ghost');
-      start.ghost.setAttribute('aria-hidden', 'true');
-      start.ghost.inert = true;
-      Object.assign(start.ghost.style, {
-        left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`
-      });
-      document.body.append(start.ghost);
-      row.classList.add('drag-source');
-    }
-    lift();
+    const rect = row.getBoundingClientRect();
+    const ghost = row.cloneNode(true);
+    ghost.classList.add('task-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    Object.assign(ghost.style, {
+      left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`
+    });
+    drag = {rows, from, to: from, y, id, touch, offset: y - rect.top, ghost};
+    document.body.append(ghost);
+    row.classList.add('drag-source');
   }
 
-  function move(x, y, event) {
-    if (!drag.ghost) {
-      if (Math.hypot(x - drag.x, y - drag.y) > 8) finish();
-      return;
-    }
+  function move(y, event) {
     if (event.cancelable) event.preventDefault();
     drag.y = y;
     position();
@@ -106,28 +83,27 @@ function installLongPressReorder(root, selector, canMove, onDrop, onHold) {
       finish();
       return;
     }
-    if (!event.target.closest(selector)) return;
     const touch = event.changedTouches[0];
-    begin(event.target, touch.clientX, touch.clientY, touch.identifier, true);
+    begin(event.target, touch.clientY, touch.identifier, true);
   }, { passive: true });
   root.addEventListener('touchmove', event => {
     if (!drag?.touch) return;
     const touch = Array.from(event.changedTouches).find(touch => touch.identifier === drag.id);
-    if (touch) move(touch.clientX, touch.clientY, event);
+    if (touch) move(touch.clientY, event);
   }, { passive: false });
   root.addEventListener('touchend', event => {
     if (!drag?.touch || !Array.from(event.changedTouches).some(touch => touch.identifier === drag.id)) return;
-    if ((drag.ghost || drag.held) && event.cancelable) event.preventDefault();
+    if (event.cancelable) event.preventDefault();
     finish(true);
   }, { passive: false });
   root.addEventListener('touchcancel', () => { if (drag?.touch) finish(); });
   root.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'touch' && event.isPrimary && event.button === 0) {
-      begin(event.target, event.clientX, event.clientY, event.pointerId, false);
+      begin(event.target, event.clientY, event.pointerId, false);
     }
   });
   window.addEventListener('pointermove', event => {
-    if (drag && !drag.touch && event.pointerId === drag.id) move(event.clientX, event.clientY, event);
+    if (drag && !drag.touch && event.pointerId === drag.id) move(event.clientY, event);
   });
   window.addEventListener('pointerup', event => {
     if (drag && !drag.touch && event.pointerId === drag.id) finish(true);
@@ -137,10 +113,10 @@ function installLongPressReorder(root, selector, canMove, onDrop, onHold) {
   });
   window.addEventListener('blur', () => finish());
   root.addEventListener('contextmenu', event => {
-    if (event.target.closest(selector)) event.preventDefault();
+    if (event.target.closest('.exercise-grip')) event.preventDefault();
   });
   root.addEventListener('click', event => {
-    if (event.target.closest(selector) && performance.now() < suppressClickUntil) {
+    if (performance.now() < suppressClickUntil) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
