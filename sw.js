@@ -1,4 +1,4 @@
-const CACHE = 'mycoach-workout-v12';
+const CACHE = 'mycoach-workout-v13';
 const ASSETS = [
   './', './index.html', './app.js?v=10', './reorder.js?v=6',
   './manifest.webmanifest?v=10', './workout.json', './icon-clock-192.png', './icon-clock-512.png'
