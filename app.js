@@ -163,7 +163,7 @@ function render() {
   $('exercise').textContent = empty ? 'Leerer Trainingsplan' : finished ? 'Training abgeschlossen' : work ? exercise.name : roundRest ? 'Rundenpause' : 'Kurze Pause';
   $('time').textContent = fmt(finished ? 0 : left);
   $('clockLabel').textContent = empty ? '' : finished ? 'FERTIG' : work ? 'BELASTUNG' : 'ERHOLUNG';
-  $('arc').style.stroke = work ? '#33c487' : '#e6a23c';
+  $('arc').classList.toggle('rest', !work);
   $('arc').style.strokeDashoffset = 622.04 * (1 - (empty || finished ? 0 : left / phase.duration));
   $('info').textContent = empty ? 'Füge dem Trainingsplan eine Übung hinzu.' : finished ? 'Locker mobilisieren und erholen.'
     : work ? exercise.info : next ? 'Vorbereiten: ' + plan.exercises[next.e].name : 'Erholen';
@@ -350,5 +350,39 @@ $('clear-standard').onclick = () => {
     $('status').textContent = 'Der Standardplan konnte nicht gelöscht werden.';
   }
 };
+const THEME_KEY = 'my-coach-theme';
+
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#111b29' : '#edf6ff';
+  const button = $('theme-toggle');
+  button.textContent = dark ? '☀' : '☾';
+  button.setAttribute('aria-pressed', String(dark));
+  button.setAttribute('aria-label', dark ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren');
+}
+
+function syncTheme() {
+  try {
+    applyTheme(localStorage.getItem(THEME_KEY) === 'dark');
+  } catch {
+    // The current selection still applies when storage is unavailable.
+  }
+}
+
+$('theme-toggle').onclick = () => {
+  const dark = document.documentElement.dataset.theme !== 'dark';
+  applyTheme(dark);
+  try {
+    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+  } catch {
+    // The theme can still be changed for the current page.
+  }
+};
+window.addEventListener('storage', event => {
+  if (event.key === THEME_KEY || event.key === null) syncTheme();
+});
+window.addEventListener('pageshow', syncTheme);
+syncTheme();
+
 let installEvent;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false;});$('install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('install').hidden=true;}};
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});build();
